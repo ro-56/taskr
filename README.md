@@ -97,7 +97,7 @@ taskr close TKT-mfk3z8q2x7 --summary "shipped in abc1234"
 | `--priority` | `2` | Priority `0`=critical … `3`=low |
 | `--mode` | `hitl` | Mode: `afk` or `hitl` |
 | `--tags` | _(none)_ | Comma-separated tags |
-| `--body` | _(empty)_ | Initial ticket body (markdown) |
+| `--body` | _(empty)_ | Initial ticket body (markdown; `-` reads piped text) |
 
 `taskr update` flags (only supplied flags are changed):
 
@@ -107,7 +107,14 @@ taskr close TKT-mfk3z8q2x7 --summary "shipped in abc1234"
 | `--priority` | New priority (`0`–`3`) |
 | `--mode` | New mode (`afk` or `hitl`) |
 | `--tags` | Comma-separated tags (replaces existing) |
-| `--body` | New body content (replaces existing; empty string clears body) |
+| `--body` | New body content (replaces existing; empty string clears body; `-` reads piped text) |
+| `--append` | Text to add at the end of the body, after a blank line (`-` reads piped text). Can't be combined with `--body` |
+
+Piping avoids quoting problems with longer markdown. An empty pipe is refused, so a failed command can't clear a ticket:
+
+```sh
+cat notes.md | taskr update TKT-mfk3z8q2x7 --append -
+```
 
 `taskr close` flags: `--summary` (optional note appended to the ticket before archiving)
 

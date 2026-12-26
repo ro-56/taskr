@@ -12,7 +12,7 @@ import (
 )
 
 // contentHash is the SHA-256 of SKILL.md at the current Version.
-const contentHash = "49d0087dbe2b238abe0446e640efb15bfc3c111de0a4e23fe7f8dbb369f3ffa2"
+const contentHash = "6e68ab187d48a4f5ef41923087c2949e26965f92e8fb93167167d71b0fb9956a"
 
 func normalized() []byte {
 	return bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))

@@ -12,7 +12,7 @@ import (
 // Version identifies the text of SKILL.md. It is separate from the taskr
 // version so that releases which leave the skill alone need no reinstall.
 // Raise it whenever SKILL.md changes, there and here.
-const Version = 1
+const Version = 2
 
 //go:embed SKILL.md
 var content []byte

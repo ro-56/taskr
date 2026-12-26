@@ -58,7 +58,7 @@ Closed tickets move from `.tickets/` to `.tickets/archive/` on `taskr close`. Ac
 
 ## Body
 
-The free-form markdown content below the frontmatter fence in a ticket file. Owned by the user — the tool never rewrites it except when explicitly instructed (e.g. `taskr update --body`). Frontmatter is tool-owned; body is user-owned. An empty body is valid.
+The free-form markdown content below the frontmatter fence in a ticket file. Owned by the user — the tool never rewrites it except when explicitly instructed (e.g. `taskr update --body`, which replaces it, or `taskr update --append`, which only adds to the end). Frontmatter is tool-owned; body is user-owned. An empty body is valid.
 
 ## Violation
 
@@ -99,7 +99,13 @@ An integer identifying the text of the skill, independent of the taskr version. 
 
 ## Update
 
-`taskr update <id>` modifies one or more frontmatter fields of an existing ticket without changing its status. Only flags that are explicitly supplied are written; omitted flags leave the corresponding field unchanged. Updatable fields: `title`, `priority`, `mode`, `tags`, `body`.
+`taskr update <id>` modifies one or more frontmatter fields of an existing ticket without changing its status. Only flags that are explicitly supplied are written; omitted flags leave the corresponding field unchanged. Updatable fields: `title`, `priority`, `mode`, `tags`, `body`. A refused update changes nothing.
+
+`--body` replaces the body. `--append` keeps it and adds text after a blank line, with no heading or date; empty text is refused. The two cannot be combined. Both work on closed tickets.
+
+## Piped text
+
+A value of `-` for `--body` (on `add` and `update`) or `--append` means "read the text from standard input". Empty input is refused. To clear a body on purpose, use `taskr update --body ""`.
 
 ## List
 

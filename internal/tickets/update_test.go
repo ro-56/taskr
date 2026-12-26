@@ -257,3 +257,91 @@ func TestUpdate_Body(t *testing.T) {
 		t.Errorf("updated not bumped: %v", ts)
 	}
 }
+
+func TestUpdate_Append(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, text, want string
+	}{
+		{"empty body", "", "new", "new"},
+		{"no trailing newline", "old", "new", "old\n\nnew"},
+		{"one trailing newline", "old\n", "new\n", "old\n\nnew\n"},
+		{"already ends in a blank line", "old\n\n", "new", "old\n\nnew"},
+		{"text kept as given", "  old  ", "    code\n\n- $x, `y`\n", "  old  \n\n    code\n\n- $x, `y`\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			id := setupTicket(t, dir, tickets.AddOptions{Title: "append", Body: tc.body})
+
+			if err := tickets.Update(dir, id, tickets.UpdateOptions{Append: ptr(tc.text)}); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			result, _ := tickets.Show(dir, id)
+			if result.Body != tc.want {
+				t.Errorf("body: got %q, want %q", result.Body, tc.want)
+			}
+		})
+	}
+}
+
+func TestUpdate_Append_WithTitle(t *testing.T) {
+	dir := t.TempDir()
+	id := setupTicket(t, dir, tickets.AddOptions{Title: "old", Body: "first"})
+
+	opts := tickets.UpdateOptions{Title: ptr("new"), Append: ptr("second")}
+	if err := tickets.Update(dir, id, opts); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	result, _ := tickets.Show(dir, id)
+	if got := result.Frontmatter["title"]; got != "new" {
+		t.Errorf("title: got %q", got)
+	}
+	if result.Body != "first\n\nsecond" {
+		t.Errorf("body: got %q", result.Body)
+	}
+}
+
+func TestUpdate_Append_RefusedChangesNothing(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts tickets.UpdateOptions
+		want error
+	}{
+		{"with body", tickets.UpdateOptions{Body: ptr("x"), Append: ptr("y")}, tickets.ErrBodyAndAppend},
+		{"empty", tickets.UpdateOptions{Append: ptr("")}, tickets.ErrEmptyAppend},
+		{"whitespace only", tickets.UpdateOptions{Append: ptr(" \n\t")}, tickets.ErrEmptyAppend},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			id := setupTicket(t, dir, tickets.AddOptions{Title: "keep", Body: "keep"})
+			tc.opts.Title = ptr("changed")
+
+			if err := tickets.Update(dir, id, tc.opts); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+
+			result, _ := tickets.Show(dir, id)
+			if result.Body != "keep" || result.Frontmatter["title"] != "keep" {
+				t.Errorf("ticket changed: title %q, body %q", result.Frontmatter["title"], result.Body)
+			}
+		})
+	}
+}
+
+func TestUpdate_Append_ClosedTicketStaysClosed(t *testing.T) {
+	dir := t.TempDir()
+	id := setupTicket(t, dir, tickets.AddOptions{Title: "closed", Body: "old"})
+	if err := tickets.Close(dir, id, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := tickets.Update(dir, id, tickets.UpdateOptions{Append: ptr("new")}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	result, _ := tickets.Show(dir, id)
+	if result.Frontmatter["status"] != "closed" || result.Body != "old\n\nnew" {
+		t.Errorf("got status %v, body %q", result.Frontmatter["status"], result.Body)
+	}
+}

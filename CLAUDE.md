@@ -31,7 +31,7 @@ The repo has three parts:
 
 **`internal/skill/`** — The agent skill (`SKILL.md`, embedded in the binary) and the logic to install and check it. When a command or flag changes, update `SKILL.md` to match. Any change to `SKILL.md` needs a higher `Version` in `skill.go` and in `SKILL.md` (two places), plus a new hash in the test; `go test ./internal/skill/` fails until all agree.
 
-The **frontmatter is tool-owned**; the **body is user-owned**. Commands only rewrite the body when explicitly asked (e.g., `close --summary`, `update --body`).
+The **frontmatter is tool-owned**; the **body is user-owned**. Commands only rewrite the body when explicitly asked (e.g., `close --summary`, `update --body`, `update --append`).
 
 ### Storage layout
 

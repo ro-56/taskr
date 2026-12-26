@@ -26,6 +26,12 @@ var addCmd = &cobra.Command{
 			return err
 		}
 
+		body, err := textOrStdin(addBody, cmd.InOrStdin())
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "--body: %v\n", err)
+			os.Exit(1)
+		}
+
 		p := addPriority
 		opts := tickets.AddOptions{
 			Title:    args[0],
@@ -33,7 +39,7 @@ var addCmd = &cobra.Command{
 			Priority: &p,
 			Mode:     addMode,
 			Tags:     addTags,
-			Body:     addBody,
+			Body:     body,
 		}
 
 		id, err := tickets.Add(cwd, opts)
@@ -55,6 +61,6 @@ func init() {
 	addCmd.Flags().IntVar(&addPriority, "priority", 2, "priority 0=critical … 3=low")
 	addCmd.Flags().StringVar(&addMode, "mode", "hitl", "mode (afk, hitl)")
 	addCmd.Flags().StringSliceVar(&addTags, "tags", nil, "comma-separated tags")
-	addCmd.Flags().StringVar(&addBody, "body", "", "initial ticket body (markdown)")
+	addCmd.Flags().StringVar(&addBody, "body", "", "initial ticket body (markdown; - reads stdin)")
 	rootCmd.AddCommand(addCmd)
 }
