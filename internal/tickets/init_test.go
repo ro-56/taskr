@@ -25,7 +25,7 @@ func TestInit_CustomPrefix(t *testing.T) {
 	}
 }
 
-func TestInit_SeedsNextID(t *testing.T) {
+func TestInit_WritesNoCounter(t *testing.T) {
 	dir := t.TempDir()
 
 	if err := tickets.Init(dir, "TKT"); err != nil {
@@ -33,13 +33,13 @@ func TestInit_SeedsNextID(t *testing.T) {
 	}
 
 	data, _ := os.ReadFile(filepath.Join(dir, ".tickets", "config.json"))
-	var cfg tickets.Config
+	var cfg map[string]any
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		t.Fatalf("config.json is not valid JSON: %v", err)
 	}
 
-	if cfg.NextID != 1 {
-		t.Errorf("expected next_id 1, got %d", cfg.NextID)
+	if _, ok := cfg["next_id"]; ok {
+		t.Errorf("config.json should not contain next_id: %s", data)
 	}
 }
 

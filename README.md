@@ -4,7 +4,7 @@ A file-based issue tracker for the command line. Tickets are plain markdown file
 
 ## How it works
 
-`taskr init` creates a `.tickets/` directory in your project. Each ticket is a markdown file with YAML frontmatter (`TKT-a3f8bc2d.md`). Closed tickets are archived to `.tickets/archive/`. Everything lives alongside your code.
+`taskr init` creates a `.tickets/` directory in your project. Each ticket is a markdown file with YAML frontmatter (`TKT-mfk3z8q2x7.md`). Closed tickets are archived to `.tickets/archive/`. Everything lives alongside your code.
 
 ## Install
 
@@ -61,8 +61,8 @@ irm https://raw.githubusercontent.com/ro-56/taskr/main/uninstall.ps1 | iex
 ```sh
 taskr init                        # set up .tickets/ in current directory
 taskr add "Fix login timeout"     # create a ticket, prints its ID
-taskr start TKT-a3f8bc2d          # mark in_progress
-taskr close TKT-a3f8bc2d --summary "shipped in abc1234"
+taskr start TKT-mfk3z8q2x7        # mark in_progress
+taskr close TKT-mfk3z8q2x7 --summary "shipped in abc1234"
 ```
 
 ## Commands
@@ -80,7 +80,7 @@ taskr close TKT-a3f8bc2d --summary "shipped in abc1234"
 | Command | Description |
 |---------|-------------|
 | `taskr add "title"` | Create a ticket. Returns its ID. |
-| `taskr show <id>` | Show frontmatter, body, and dependency graph. Accepts partial IDs. |
+| `taskr show <id>` | Show frontmatter, body, and dependency graph. Accepts short IDs. |
 | `taskr update <id>` | Update one or more ticket fields non-interactively. |
 | `taskr start <id>` | Set status to `in_progress`. |
 | `taskr close <id>` | Close and archive a ticket. |
@@ -145,7 +145,7 @@ taskr close TKT-a3f8bc2d --summary "shipped in abc1234"
 
 ```yaml
 ---
-id: TKT-a3f8bc2d
+id: TKT-mfk3z8q2x7
 title: "Fix login timeout"
 status: open           # open | in_progress | closed
 type: task             # bug | feature | task | epic | chore
@@ -165,9 +165,18 @@ tags: []
 
 **Blocking:** a ticket is blocked if any of its `dependencies` has status `open` or `in_progress`.
 
-## Partial IDs
+## Ticket IDs
 
-Any command that takes an ID also accepts a prefix. `taskr show a3f8` resolves to the unique matching ticket. If multiple tickets match, taskr lists them and exits with an error.
+IDs look like `TKT-mfk3z8q2x7`: the creation time followed by two random characters. They sort by creation time and need no shared counter, so tickets can be created in parallel from several processes, worktrees, or branches.
+
+Any command that takes an ID also accepts:
+
+- the ID without its prefix: `taskr show mfk3z8q2x7`
+- its last 4 or more characters: `taskr show q2x7`
+
+An exact match always wins. If several tickets end the same way, taskr lists them and exits with an error.
+
+Tickets created by earlier versions keep their IDs (`TKT-42`, `TKT-a3f8bc2d`) and work the same way, so `taskr show 42` still finds `TKT-42`.
 
 ## License
 

@@ -35,13 +35,13 @@ The **frontmatter is tool-owned**; the **body is user-owned**. Commands only rew
 
 ```
 .tickets/
-  config.json          # { "prefix": "TKT", "next_id": 1 }
-  <PREFIX>-<n>.md      # active tickets (open, in_progress)
+  config.json          # { "prefix": "TKT" }
+  <PREFIX>-<id>.md      # active tickets (open, in_progress)
   archive/
-    <PREFIX>-<n>.md    # closed tickets
+    <PREFIX>-<id>.md    # closed tickets
 ```
 
-Ticket IDs are `<PREFIX>-<n>`, a monotonically increasing integer with no zero-padding (e.g. `TKT-1`, `TKT-42`). The next integer to assign is stored as `next_id` in `config.json` and incremented on every `add`. ID resolution accepts either the full ID or a bare number (`42` expands to `PREFIX-42`); matching is exact — no prefix-matching.
+Ticket IDs are `<PREFIX>-<id>`, where `<id>` is 10 lowercase base-36 characters: 8 for the creation time in milliseconds and 2 random (e.g. `TKT-mfk3z8q2x7`). There is no shared counter, so parallel processes, worktrees, and branches can all create tickets; `add` creates files exclusively and retries if an ID is taken (`id.go`). ID resolution accepts the full ID, the ID without its prefix, or its last 4+ characters; exact matches win. Legacy sequential (`TKT-42`) and 8-hex (`TKT-a3f8bc2d`) IDs remain valid.
 
 ### Dependency model
 
@@ -61,7 +61,7 @@ Dependencies are stored as a list of full IDs in the dependent ticket's `depende
 | Types | `bug`, `feature`, `task`, `epic`, `chore` |
 | Modes | `afk` (agent-runnable), `hitl` (needs human) |
 | Priority | `0`=critical … `3`=low; default `2` |
-| ID format | `PREFIX-<n>` (sequential integer, no zero-padding) |
+| ID format | `PREFIX-<id>` (10 lowercase base-36 characters, sorts by creation time) |
 | Relationships | `dependencies` (directional, blocking); `links` (symmetric, non-blocking via `relate`) |
 
 ### Commands at a glance

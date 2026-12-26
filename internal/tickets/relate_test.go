@@ -66,19 +66,19 @@ func TestRelate_SelfRelate_Error(t *testing.T) {
 	}
 }
 
-func TestRelate_AcceptsBareNumberIDs(t *testing.T) {
+func TestRelate_AcceptsShortIDs(t *testing.T) {
 	dir := t.TempDir()
 	tickets.Init(dir, "TKT")
-	aID, _ := tickets.Add(dir, tickets.AddOptions{Title: "A"}) // TKT-1
-	bID, _ := tickets.Add(dir, tickets.AddOptions{Title: "B"}) // TKT-2
+	aID, _ := tickets.Add(dir, tickets.AddOptions{Title: "A"})
+	bID, _ := tickets.Add(dir, tickets.AddOptions{Title: "B"})
 
-	if err := tickets.Relate(dir, "1", "2"); err != nil {
-		t.Fatalf("Relate with bare-number IDs: %v", err)
+	if err := tickets.Relate(dir, shortID(aID), shortID(bID)); err != nil {
+		t.Fatalf("Relate with short IDs: %v", err)
 	}
 
 	aResult, _ := tickets.Show(dir, aID)
 	if !containsID(aResult.Frontmatter["links"], bID) {
-		t.Errorf("A.links does not contain B after bare-number relate: %v", aResult.Frontmatter["links"])
+		t.Errorf("A.links does not contain B after short relate: %v", aResult.Frontmatter["links"])
 	}
 }
 

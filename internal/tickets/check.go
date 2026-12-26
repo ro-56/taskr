@@ -30,9 +30,9 @@ func Check(dir string) ([]Violation, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Accepts both the new sequential format (no zero-padding) and the
-	// legacy 8-hex-char format used by tickets created before the switch.
-	idPattern := regexp.MustCompile(`^` + regexp.QuoteMeta(cfg.Prefix) + `-([1-9][0-9]*|[0-9a-f]{8})$`)
+	// Accepts the current time-sortable format and both legacy formats:
+	// sequential integers (no zero-padding) and 8 hex characters.
+	idPattern := regexp.MustCompile(fmt.Sprintf(`^%s-([0-9a-z]{%d}|[1-9][0-9]*|[0-9a-f]{8})$`, regexp.QuoteMeta(cfg.Prefix), idLen))
 
 	archiveDir := filepath.Join(ticketsDir, "archive")
 
@@ -127,7 +127,7 @@ func Check(dir string) ([]Violation, error) {
 
 		// ID format
 		if rawID != "" && !idPattern.MatchString(rawID) {
-			add(ticketID, fmt.Sprintf("id %q does not match expected format %s-<n>", rawID, cfg.Prefix))
+			add(ticketID, fmt.Sprintf("id %q does not match expected format %s-<%d lowercase letters or digits>", rawID, cfg.Prefix, idLen))
 		}
 
 		// File location

@@ -12,9 +12,15 @@ Canonical fields: `id`, `title`, `status`, `type`, `priority`, `mode`, `created`
 
 ## Ticket ID
 
-Format: `<PREFIX>-<n>` where `n` is a monotonically increasing integer with no zero-padding (e.g. `TKT-1`, `TKT-42`). PREFIX set at `taskr init`, stored in `.tickets/config.json`. The next integer to assign is stored as `next_id` in `config.json` and incremented on every `taskr add`.
+Format: `<PREFIX>-<id>` where `<id>` is 10 lowercase letters or digits (e.g. `TKT-mfk3z8q2x7`): 8 for the creation time (Unix milliseconds in base 36) and 2 random. PREFIX set at `taskr init`, stored in `.tickets/config.json`. IDs sort by creation time.
 
-Resolution: accepts either the full ID (`TKT-42`) or a bare number (`42`). Bare numbers are expanded to `PREFIX-<n>` before lookup. Exact match only — no prefix-matching.
+There is no shared counter, so tickets can be created in parallel by several processes, worktrees, or branches. `taskr add` never overwrites an existing ticket; if an ID is taken it generates another.
+
+Legacy formats remain valid and are not migrated: sequential integers (`TKT-42`) and 8 hex characters (`TKT-a3f8bc2d`).
+
+## Short ID
+
+What commands accept in place of a full ID: the ID without its prefix (`mfk3z8q2x7`, or `42` for `TKT-42`), or its last 4 or more characters (`q2x7`). An exact match always wins. If several tickets match on their last characters, the command lists them and fails. Input containing `-` is treated as a full ID and must match exactly.
 
 ## PREFIX
 
@@ -48,7 +54,7 @@ A symmetric, non-directional relationship between two tickets. Stored in both ti
 
 ## Archive
 
-Closed tickets move from `.tickets/` to `.tickets/archive/` on `taskr close`. Active listing excludes archived tickets; partial ID resolution includes them.
+Closed tickets move from `.tickets/` to `.tickets/archive/` on `taskr close`. Active listing excludes archived tickets; short ID resolution includes them.
 
 ## Body
 
@@ -56,7 +62,7 @@ The free-form markdown content below the frontmatter fence in a ticket file. Own
 
 ## Violation
 
-A broken invariant detected by `taskr check` in a ticket file. Each violation is reported as a single line prefixed by the ticket ID, e.g. `TKT-a3f8bc2d: dependency TKT-deadbeef not found`. Output is machine-readable so an LLM or script can act on it.
+A broken invariant detected by `taskr check` in a ticket file. Each violation is reported as a single line prefixed by the ticket ID, e.g. `TKT-mfk3z8q2x7: dependency TKT-mfk2p01c9d not found`. Output is machine-readable so an LLM or script can act on it.
 
 ## Dangling Reference
 
@@ -66,8 +72,8 @@ A `dependencies` or `links` entry whose ID does not resolve to any file in `.tic
 
 Compact dependency summary shown in `taskr show`:
 ```
-depends on:  TKT-a3f8bc2 (open), TKT-1234567 (closed)
-required by: TKT-9999abc (open)
+depends on:  TKT-mfk3z8q2x7 (open), TKT-mfk2p01c9d (closed)
+required by: TKT-mfk4a1b7e0 (open)
 ```
 First-degree only. Full tree via `taskr dep-tree`.
 

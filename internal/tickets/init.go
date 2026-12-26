@@ -13,7 +13,6 @@ var ErrAlreadyInitialized = errors.New("already initialized")
 
 type Config struct {
 	Prefix string `json:"prefix"`
-	NextID int    `json:"next_id"`
 }
 
 func Init(dir, prefix string) error {
@@ -32,7 +31,7 @@ func Init(dir, prefix string) error {
 		prefix = DerivePrefix(filepath.Base(dir))
 	}
 
-	return saveConfig(ticketsDir, Config{Prefix: prefix, NextID: 1})
+	return saveConfig(ticketsDir, Config{Prefix: prefix})
 }
 
 func loadConfig(ticketsDir string) (Config, error) {

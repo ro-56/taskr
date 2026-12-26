@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -162,19 +161,21 @@ func statusOf(id, ticketsDir, archiveDir string) string {
 	return "unknown"
 }
 
-var bareNumber = regexp.MustCompile(`^[0-9]+$`)
+// minShortIDLen is the fewest trailing characters accepted in place of an ID.
+const minShortIDLen = 4
 
-// resolveID finds the full path for a ticket ID. A bare number (e.g. "42")
-// is expanded to "<prefix>-42" before lookup. Matching is exact — no
-// prefix-matching against partial IDs.
+// resolveID finds the full path for a ticket ID. It accepts the full ID, the
+// ID without its prefix, or at least minShortIDLen characters from its end.
+// An exact match always wins over a match on the end. Input containing "-" is
+// taken as a full ID and only matches exactly.
 func resolveID(id, ticketsDir, archiveDir string) (string, error) {
-	if bareNumber.MatchString(id) {
-		if cfg, err := loadConfig(ticketsDir); err == nil {
-			id = cfg.Prefix + "-" + id
-		}
+	withPrefix := id
+	if cfg, err := loadConfig(ticketsDir); err == nil {
+		withPrefix = cfg.Prefix + "-" + id
 	}
+	allowShort := len(id) >= minShortIDLen && !strings.Contains(id, "-")
 
-	var matches []string
+	var exact, short []string
 
 	for _, dir := range []string{ticketsDir, archiveDir} {
 		entries, err := os.ReadDir(dir)
@@ -186,10 +187,18 @@ func resolveID(id, ticketsDir, archiveDir string) (string, error) {
 				continue
 			}
 			name := strings.TrimSuffix(e.Name(), ".md")
-			if name == id {
-				matches = append(matches, filepath.Join(dir, e.Name()))
+			path := filepath.Join(dir, e.Name())
+			if name == id || name == withPrefix {
+				exact = append(exact, path)
+			} else if allowShort && strings.HasSuffix(name[strings.LastIndex(name, "-")+1:], id) {
+				short = append(short, path)
 			}
 		}
+	}
+
+	matches := exact
+	if len(matches) == 0 {
+		matches = short
 	}
 
 	switch len(matches) {

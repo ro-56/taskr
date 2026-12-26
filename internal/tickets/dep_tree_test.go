@@ -113,14 +113,14 @@ func TestDepTree_Full_ExpandsRecursively(t *testing.T) {
 	}
 }
 
-func TestDepTree_AcceptsBareNumberID(t *testing.T) {
+func TestDepTree_AcceptsShortID(t *testing.T) {
 	dir := t.TempDir()
 	tickets.Init(dir, "TKT")
-	aID, _ := tickets.Add(dir, tickets.AddOptions{Title: "A"}) // TKT-1
+	aID, _ := tickets.Add(dir, tickets.AddOptions{Title: "A"})
 
-	node, err := tickets.DepTree(dir, "1", false)
+	node, err := tickets.DepTree(dir, shortID(aID), false)
 	if err != nil {
-		t.Fatalf("bare-number ID should resolve: %v", err)
+		t.Fatalf("short ID should resolve: %v", err)
 	}
 	if node.ID != aID {
 		t.Errorf("ID: got %q, want %q", node.ID, aID)
