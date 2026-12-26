@@ -20,10 +20,14 @@ curl -fsSL https://raw.githubusercontent.com/ro-56/taskr/main/install.sh | bash
 irm https://raw.githubusercontent.com/ro-56/taskr/main/install.ps1 | iex
 ```
 
-To pin a specific version, set `TASKR_VERSION` before running:
+To install a specific version, set `TASKR_VERSION`. On Linux and macOS it must come right before `bash`, not before `curl`:
 
 ```sh
-TASKR_VERSION=v1.2.3 curl -fsSL https://raw.githubusercontent.com/ro-56/taskr/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ro-56/taskr/main/install.sh | TASKR_VERSION=v1.0.2 bash
+```
+
+```powershell
+$env:TASKR_VERSION = 'v1.0.2'; irm https://raw.githubusercontent.com/ro-56/taskr/main/install.ps1 | iex
 ```
 
 Pre-built binaries for all platforms are available on the [releases page](https://github.com/ro-56/taskr/releases).
@@ -39,7 +43,7 @@ Or:
 ```sh
 git clone https://github.com/ro-56/taskr
 cd taskr
-go build -ldflags "-X main.version=1.0.0" -o taskr .
+go build -o taskr .
 ```
 
 ## Uninstall
@@ -193,6 +197,24 @@ Any command that takes an ID also accepts:
 An exact match always wins. If several tickets end the same way, taskr lists them and exits with an error.
 
 Tickets created by earlier versions keep their IDs (`TKT-42`, `TKT-a3f8bc2d`) and work the same way, so `taskr show 42` still finds `TKT-42`.
+
+## Releasing
+
+The git tag is the version, so there is no number to edit in the code. Pushing a tag that starts with `v` runs the tests, builds the binaries, and publishes them as a GitHub release:
+
+```sh
+git checkout main && git pull
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+Choose the number by what changed since the last release:
+
+- **Patch** (`v1.2.3` to `v1.2.4`): bug fixes only.
+- **Minor** (`v1.2.3` to `v1.3.0`): new commands or flags, and changes that keep existing projects working.
+- **Major** (`v1.2.3` to `v2.0.0`): changes that break existing projects or scripts. Go also requires adding `/v2` to the module path in `go.mod` and the imports, or `go install` won't find the release.
+
+The tagged commit must be on `main`. If it isn't, or if the tests fail, nothing is published. A published release can't be changed, so fix a bad one by releasing the next patch version.
 
 ## License
 
