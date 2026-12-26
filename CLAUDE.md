@@ -23,11 +23,13 @@ There is no linter config; the standard `go vet ./...` is the only static check 
 
 ## Architecture
 
-The repo has two layers:
+The repo has three parts:
 
 **`cmd/`** — Cobra command definitions. Each file registers exactly one subcommand via a package-level `init()` that calls `rootCmd.AddCommand(...)`. Commands parse flags, resolve the working directory (`os.Getwd()`), and delegate to `internal/tickets`.
 
 **`internal/tickets/`** — All business logic. Functions take `dir string` (the project root) as their first argument. No global state.
+
+**`internal/skill/`** — The agent skill (`SKILL.md`, embedded in the binary) and the logic to install and check it. When a command or flag changes, update `SKILL.md` to match. Any change to `SKILL.md` needs a higher `Version` in `skill.go` and in `SKILL.md` (two places), plus a new hash in the test; `go test ./internal/skill/` fails until all agree.
 
 The **frontmatter is tool-owned**; the **body is user-owned**. Commands only rewrite the body when explicitly asked (e.g., `close --summary`, `update --body`).
 
@@ -79,5 +81,6 @@ Dependencies are stored as a list of full IDs in the dependent ticket's `depende
 | `relate` | Add symmetric `links` (2+ IDs) |
 | `dep-tree` | ASCII dependency tree |
 | `check` | Validate invariants |
+| `skill install` / `skill check` | Install the agent skill; check its version |
 
 See `CONTEXT.md` for the full authoritative glossary.

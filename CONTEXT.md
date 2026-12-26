@@ -89,6 +89,14 @@ A ticket is **ready** if: status is non-terminal (`open` or `in_progress`) AND i
 
 Free-form string labels on a ticket. Stored as a list in the `tags` frontmatter field. Set at creation with `taskr add --tags` or updated with `taskr update --tags` (replaces the entire list). `taskr list --tags` prints all unique tags across active tickets.
 
+## Skill
+
+Instructions that teach coding agents to use taskr, embedded in the binary from `internal/skill/SKILL.md`. `taskr skill install` writes them to `.claude/skills/taskr/SKILL.md`, and also to `.agents/skills/taskr/SKILL.md` with `--agents` or if a copy is already there. The installed file is tool-owned: installing always overwrites it.
+
+## Skill Version
+
+An integer identifying the text of the skill, independent of the taskr version. It is raised whenever the text changes. An agent passes the number stated in its loaded skill to `taskr skill check <n>`, which fails unless it equals the binary's own. On failure the skill tells the agent to stop using taskr and report it; taskr itself does not block other commands.
+
 ## Update
 
 `taskr update <id>` modifies one or more frontmatter fields of an existing ticket without changing its status. Only flags that are explicitly supplied are written; omitted flags leave the corresponding field unchanged. Updatable fields: `title`, `priority`, `mode`, `tags`, `body`.
