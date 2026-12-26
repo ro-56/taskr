@@ -141,6 +141,22 @@ taskr close TKT-mfk3z8q2x7 --summary "shipped in abc1234"
 |---------|-------------|
 | `taskr check` | Validate all tickets and report invariant violations. Exits non-zero if any are found. |
 
+### Agent skill
+
+| Command | Description |
+|---------|-------------|
+| `taskr skill install` | Write the agent skill to `.claude/skills/taskr/SKILL.md`. Run it again to update. |
+| `taskr skill install --agents` | Also write it to `.agents/skills/taskr/SKILL.md`. |
+| `taskr skill check <n>` | Exit non-zero unless skill version `n` is the one this taskr needs. |
+
+## Agent skill
+
+The skill teaches coding agents to use taskr: the commands, and how to pick, start, and close tickets. Run `taskr skill install` in the project root and commit the file.
+
+- Claude Code reads `.claude/skills`. Add `--agents` for agents that read `.agents/skills`, such as Codex and Gemini CLI. Later installs update both copies.
+- Installing overwrites local edits to the file. Put project-specific rules in `CLAUDE.md` or `AGENTS.md`.
+- The skill has its own version number, separate from taskr's. It tells agents to run `taskr skill check` first, and to stop using taskr and report it if the versions don't match. You only need to reinstall after a taskr release that changes the skill.
+
 ## Ticket schema
 
 ```yaml
