@@ -198,7 +198,7 @@ Choose the number by what changed since the last release:
 - **Minor** (`v1.2.3` to `v1.3.0`): new commands or flags, and changes that keep existing projects working.
 - **Major** (`v1.2.3` to `v2.0.0`): changes that break existing projects or scripts. Go also requires adding `/v2` to the module path in `go.mod` and the imports, or `go install` won't find the release.
 
-If the tests fail, nothing is published. A published release can't be changed, so fix a bad one by releasing the next patch version.
+The tagged commit must be on `main`. If it isn't, or if the tests fail, nothing is published. A published release can't be changed, so fix a bad one by releasing the next patch version.
 
 ## License
 
