@@ -2,7 +2,7 @@
 name: taskr
 description: Operate taskr, a CLI issue tracker. Use when creating, updating, or querying tickets in a taskr-initialized project (has a .tickets/ directory).
 metadata:
-  version: "1"
+  version: "2"
 ---
 
 <!-- Managed by taskr. `taskr skill install` overwrites this file, so put project-specific rules in CLAUDE.md or AGENTS.md. -->
@@ -16,7 +16,7 @@ Do these checks once per session, from the project root.
 **1. Check that this skill matches the installed taskr:**
 
 ```bash
-taskr skill check 1
+taskr skill check 2
 ```
 
 If the command fails for any reason, including `unknown command` or taskr not being installed, **stop using taskr**. Tell the user what it printed, including the suggested fix, and let them apply it. Do not run other taskr commands, do not edit `.tickets/` by hand, and do not run the fix yourself.
@@ -47,6 +47,7 @@ If the user names a ticket, work on that one instead of picking. If it is alread
 | Begin work | `taskr start <id>` |
 | Finish work | `taskr close <id> [--summary "..."]` |
 | Edit a ticket | `taskr update <id> [flags]` |
+| Add text to a ticket, keeping its body | `taskr update <id> --append "..."` |
 | Add a blocking dependency | `taskr link <dependent> <depends-on>` |
 | Remove a blocking dependency | `taskr unlink <dependent> <depends-on>` |
 | Remove all of a ticket's dependencies, in both directions | `taskr prune <id>` |
@@ -97,12 +98,26 @@ taskr close <id> [--summary "text"]   # → closed, archives the ticket; --summa
 ## Editing a ticket
 
 ```bash
-taskr update <id> [--title "..."] [--priority 0-3] [--mode afk|hitl] [--tags a,b] [--body "markdown"]
+taskr update <id> [--title "..."] [--priority 0-3] [--mode afk|hitl] [--tags a,b] [--append "markdown" | --body "markdown"]
 ```
+
+To add notes, findings, or progress, use `--append`. It keeps the existing body and adds your text at the end, after a blank line. It adds no heading or date, so include your own if you want one. Use it once per command, and not together with `--body`.
 
 ⚠️ Destructive-by-default fields — passing these **replaces**, not merges:
 - `--body` replaces the entire body (pass `""` to clear it)
 - `--tags` replaces the entire tag list (not additive — include all tags you want kept)
+
+### Longer text
+
+For markdown with several lines, backticks, or `$`, pass `-` and pipe the text in, so that the shell does not change it. This works for `--append` and for `--body` on both `update` and `add`. Empty input is refused.
+
+```bash
+taskr update <id> --append - <<'EOF'
+## Findings
+
+The timeout comes from `$RETRY_MS`.
+EOF
+```
 
 ## Managing dependencies
 
