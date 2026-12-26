@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strconv"
 	"time"
 )
 
@@ -30,13 +29,6 @@ func Add(dir string, opts AddOptions) (string, error) {
 		return "", err
 	}
 
-	id := cfg.Prefix + "-" + strconv.Itoa(cfg.NextID)
-
-	cfg.NextID++
-	if err := saveConfig(ticketsDir, cfg); err != nil {
-		return "", err
-	}
-
 	now := time.Now().UTC()
 	ticketType := opts.Type
 	if ticketType == "" {
@@ -56,7 +48,6 @@ func Add(dir string, opts AddOptions) (string, error) {
 	}
 
 	frontmatter := map[string]any{
-		"id":           id,
 		"title":        opts.Title,
 		"status":       "open",
 		"type":         ticketType,
@@ -69,10 +60,5 @@ func Add(dir string, opts AddOptions) (string, error) {
 		"tags":         tags,
 	}
 
-	ticketPath := filepath.Join(ticketsDir, id+".md")
-	if err := writeTicket(ticketPath, frontmatter, opts.Body); err != nil {
-		return "", err
-	}
-
-	return id, nil
+	return createTicket(ticketsDir, cfg.Prefix, frontmatter, opts.Body, newIDSuffix)
 }

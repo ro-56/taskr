@@ -179,7 +179,7 @@ func TestCheck_AcceptsLegacyHexID(t *testing.T) {
 	dir := t.TempDir()
 	tickets.Init(dir, "TKT")
 
-	// tickets created before the switch to sequential IDs use 8 lowercase hex chars
+	// tickets created by early versions use 8 lowercase hex chars
 	legacyID := "TKT-aabbccdd"
 	writeRawTicket(t, dir, legacyID, false, validFields(legacyID))
 

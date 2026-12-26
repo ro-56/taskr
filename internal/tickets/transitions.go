@@ -88,13 +88,22 @@ func appendNotes(body, summary string) string {
 }
 
 func writeTicket(path string, fm map[string]any, body string) error {
-	out, err := yaml.Marshal(fm)
+	content, err := renderTicket(fm, body)
 	if err != nil {
 		return err
+	}
+	return os.WriteFile(path, content, 0644)
+}
+
+// renderTicket serializes frontmatter and body into a ticket file's content.
+func renderTicket(fm map[string]any, body string) ([]byte, error) {
+	out, err := yaml.Marshal(fm)
+	if err != nil {
+		return nil, err
 	}
 	content := "---\n" + string(out) + "---\n"
 	if body != "" {
 		content += "\n" + body
 	}
-	return os.WriteFile(path, []byte(content), 0644)
+	return []byte(content), nil
 }

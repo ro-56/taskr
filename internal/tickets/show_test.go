@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -70,6 +71,11 @@ func writeTicketWithDeps(t *testing.T, dir, id string, deps []string) {
 	}
 }
 
+// shortID returns the last 4 characters of a ticket ID.
+func shortID(id string) string {
+	return id[len(id)-4:]
+}
+
 // --- tests ---
 
 func TestShow_IncludesBody(t *testing.T) {
@@ -88,16 +94,62 @@ func TestShow_IncludesBody(t *testing.T) {
 	}
 }
 
-func TestShow_BareNumber_ResolvesToFullID(t *testing.T) {
+func TestShow_ResolvesIDForms(t *testing.T) {
 	dir := t.TempDir()
-	id := setupTicket(t, dir, tickets.AddOptions{Title: "bare number lookup"}) // -> "TKT-1"
-
-	result, err := tickets.Show(dir, "1")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	tickets.Init(dir, "TKT")
+	for _, id := range []string{
+		"TKT-mfk3z8q2x7", "TKT-mfk3z9aax7", "TKT-mfk3z9bbx7", // current
+		"TKT-1", "TKT-10", "TKT-11", "TKT-1234", // legacy sequential
+		"TKT-a3f8bc2d", "TKT-00001234", // legacy hex
+	} {
+		writeRawTicket(t, dir, id, false, validFields(id))
 	}
-	if result.ID != id {
-		t.Errorf("ID: got %q, want %q", result.ID, id)
+
+	cases := []struct{ in, want string }{
+		{"TKT-mfk3z8q2x7", "TKT-mfk3z8q2x7"},
+		{"mfk3z8q2x7", "TKT-mfk3z8q2x7"},
+		{"q2x7", "TKT-mfk3z8q2x7"},
+		{"8q2x7", "TKT-mfk3z8q2x7"},
+		{"bc2d", "TKT-a3f8bc2d"},
+		{"1", "TKT-1"},
+		{"TKT-1", "TKT-1"},
+		{"10", "TKT-10"},
+		{"1234", "TKT-1234"}, // exact wins over the end of TKT-00001234
+	}
+	for _, c := range cases {
+		result, err := tickets.Show(dir, c.in)
+		if err != nil {
+			t.Errorf("Show(%q): unexpected error: %v", c.in, err)
+			continue
+		}
+		if result.ID != c.want {
+			t.Errorf("Show(%q): got %q, want %q", c.in, result.ID, c.want)
+		}
+	}
+
+	// too short, matches only the start, or a wrong full ID
+	for _, in := range []string{"", "2x7", "mfk3z8", "TKT-q2x7"} {
+		if _, err := tickets.Show(dir, in); !errors.Is(err, tickets.ErrNotFound) {
+			t.Errorf("Show(%q): expected ErrNotFound, got %v", in, err)
+		}
+	}
+}
+
+func TestShow_AmbiguousShortID_ListsMatches(t *testing.T) {
+	dir := t.TempDir()
+	tickets.Init(dir, "TKT")
+	want := []string{"TKT-mfk3z8q2x7", "TKT-mfk4a1q2x7"}
+	for _, id := range want {
+		writeRawTicket(t, dir, id, false, validFields(id))
+	}
+
+	_, err := tickets.Show(dir, "q2x7")
+	var ambErr *tickets.ErrAmbiguous
+	if !errors.As(err, &ambErr) {
+		t.Fatalf("expected ErrAmbiguous, got %v", err)
+	}
+	if !slices.Equal(ambErr.Matches, want) {
+		t.Errorf("matches: got %v, want %v", ambErr.Matches, want)
 	}
 }
 
@@ -118,31 +170,6 @@ func TestShow_FindsArchivedTicket(t *testing.T) {
 	}
 	if result.ID != id {
 		t.Errorf("ID: got %q, want %q", result.ID, id)
-	}
-}
-
-func TestShow_ExactMatch_DoesNotMatchSimilarNumericIDs(t *testing.T) {
-	dir := t.TempDir()
-	tickets.Init(dir, "TKT")
-
-	// create 11 tickets so TKT-1, TKT-10 and TKT-11 all exist
-	var firstID string
-	for i := 0; i < 11; i++ {
-		id, err := tickets.Add(dir, tickets.AddOptions{Title: "ticket"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if i == 0 {
-			firstID = id
-		}
-	}
-
-	result, err := tickets.Show(dir, "TKT-1")
-	if err != nil {
-		t.Fatalf("expected TKT-1 to resolve unambiguously, got error: %v", err)
-	}
-	if result.ID != firstID {
-		t.Errorf("ID: got %q, want %q (TKT-1 must not match TKT-10/TKT-11)", result.ID, firstID)
 	}
 }
 

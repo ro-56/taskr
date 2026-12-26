@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -13,38 +15,82 @@ import (
 	"github.com/ro-56/taskr/internal/tickets"
 )
 
-func TestAdd_FirstTicketGetsSequentialID(t *testing.T) {
+func TestAdd_IDFormat(t *testing.T) {
 	dir := t.TempDir()
-	if err := tickets.Init(dir, "TKT"); err != nil {
-		t.Fatal(err)
-	}
+	id := setupTicket(t, dir, tickets.AddOptions{Title: "Fix login bug"})
 
-	id, err := tickets.Add(dir, tickets.AddOptions{Title: "Fix login bug"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	if id != "TKT-1" {
-		t.Errorf("expected id TKT-1, got %q", id)
+	if !regexp.MustCompile(`^TKT-[0-9a-z]{10}$`).MatchString(id) {
+		t.Errorf("id %q is not TKT- followed by 10 lowercase letters or digits", id)
 	}
 }
 
-func TestAdd_SecondTicketIncrementsID(t *testing.T) {
+func TestAdd_IDsSortByCreationTime(t *testing.T) {
 	dir := t.TempDir()
-	if err := tickets.Init(dir, "TKT"); err != nil {
+	first := setupTicket(t, dir, tickets.AddOptions{Title: "First"})
+	time.Sleep(2 * time.Millisecond)
+	second, err := tickets.Add(dir, tickets.AddOptions{Title: "Second"})
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := tickets.Add(dir, tickets.AddOptions{Title: "First"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	if first >= second {
+		t.Errorf("expected %q to sort before %q", first, second)
 	}
-	id, err := tickets.Add(dir, tickets.AddOptions{Title: "Second"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+}
+
+func TestAdd_LeavesConfigUntouched(t *testing.T) {
+	dir := t.TempDir()
+	tickets.Init(dir, "TKT")
+	// a config from a version that kept a counter
+	path := filepath.Join(dir, ".tickets", "config.json")
+	want := `{"prefix":"TKT","next_id":7}`
+	if err := os.WriteFile(path, []byte(want), 0644); err != nil {
+		t.Fatal(err)
 	}
 
-	if id != "TKT-2" {
-		t.Errorf("expected id TKT-2, got %q", id)
+	if _, err := tickets.Add(dir, tickets.AddOptions{Title: "A"}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _ := os.ReadFile(path)
+	if string(got) != want {
+		t.Errorf("config.json changed: got %s, want %s", got, want)
+	}
+}
+
+func TestAdd_Parallel(t *testing.T) {
+	dir := t.TempDir()
+	tickets.Init(dir, "TKT")
+
+	const n = 200
+	ids := make([]string, n)
+	errs := make([]error, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			ids[i], errs[i] = tickets.Add(dir, tickets.AddOptions{Title: fmt.Sprintf("ticket %d", i)})
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	seen := map[string]bool{}
+	for i, id := range ids {
+		if errs[i] != nil {
+			t.Fatalf("add %d failed: %v", i, errs[i])
+		}
+		if seen[id] {
+			t.Errorf("id %s returned twice", id)
+		}
+		seen[id] = true
+		fm := readFrontmatter(t, filepath.Join(dir, ".tickets", id+".md"))
+		if want := fmt.Sprintf("ticket %d", i); fm["title"] != want || fm["id"] != id {
+			t.Errorf("%s: got id %v, title %v, want title %q", id, fm["id"], fm["title"], want)
+		}
 	}
 }
 
